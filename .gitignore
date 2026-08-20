@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime state: positions, trade journal, cached bars. Never commit these.
+state/
+*.jsonl
+bot_state.json
+paper_broker.json
+
+# Secrets
+.env
+*.key

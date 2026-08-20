@@ -1,0 +1,79 @@
+# Trading 212 bot configuration.
+# Copy to config.yaml and edit. Secrets come from the environment, not here.
+
+state_dir: ./state
+log_level: INFO
+timezone: America/New_York
+
+risk:
+  # The headline goal. Once this is realised the bot closes out and stops
+  # opening new positions for the day.
+  daily_target_pct: 0.01
+
+  # Trading halts for the day if equity falls this far below the day's open.
+  # Keeping this at or below the target is what makes the strategy survivable:
+  # risking 2% to make 1% needs a 67% win rate just to break even.
+  daily_loss_limit_pct: 0.01
+
+  # Fraction of equity lost if a single trade hits its stop.
+  risk_per_trade_pct: 0.005
+
+  max_position_pct: 0.20          # cap on any one position
+  max_total_exposure_pct: 0.60    # cap on total invested capital
+  max_open_positions: 5
+
+  # Protective exits, in multiples of ATR.
+  stop_loss_atr_mult: 1.5
+  take_profit_atr_mult: 2.5
+  min_stop_pct: 0.005
+  max_stop_pct: 0.08
+
+  # Circuit breakers.
+  max_consecutive_loss_days: 3
+  max_drawdown_pct: 0.10
+
+strategy:
+  # momentum | mean_reversion | ensemble
+  name: ensemble
+
+  # Yahoo Finance symbols. Mapped to Trading 212 tickers automatically.
+  universe:
+    - AAPL
+    - MSFT
+    - NVDA
+    - AMZN
+    - GOOGL
+    - META
+    - AMD
+    - TSLA
+    - AVGO
+    - NFLX
+    - JPM
+    - V
+
+  lookback_days: 120
+  bar_interval: 1d
+
+  fast_ma: 10
+  slow_ma: 30
+  breakout_window: 20
+
+  rsi_period: 14
+  rsi_oversold: 30
+  rsi_overbought: 70
+  bollinger_period: 20
+  bollinger_std: 2.0
+  atr_period: 14
+
+  min_signal_strength: 0.35
+  min_volatility: 0.10
+  max_volatility: 1.50
+
+execution:
+  mode: paper           # paper | live
+  environment: demo     # demo | live
+  confirm_live_trading: false   # must be true before any live order is sent
+  slippage_pct: 0.001
+  commission_per_trade: 0.0
+  max_spread_pct: 0.005
+  order_type: market
