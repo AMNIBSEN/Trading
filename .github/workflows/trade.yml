@@ -1,0 +1,76 @@
+# Scheduled trading run.
+#
+# Disabled by default: enable it deliberately, and only after you have
+# reviewed backtest and demo results. A scheduled job that places real orders
+# with nobody watching is exactly the setup that turns a bad day into a bad
+# month.
+#
+# GitHub's cron is best-effort and can be delayed by several minutes during
+# busy periods, so this is unsuitable for anything timing-sensitive. For
+# time-critical execution, run the bot on a host you control.
+
+name: Scheduled trading run
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Execution mode"
+        required: true
+        default: "paper"
+        type: choice
+        options: [paper, live]
+  # schedule:
+  #   # 14:45 UTC on weekdays - shortly after the US open during DST.
+  #   - cron: "45 14 * * 1-5"
+
+permissions:
+  contents: read
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      # State must persist between runs or the daily limits, losing-streak
+      # counter and open-position records reset every time.
+      - name: Restore state
+        uses: actions/cache@v4
+        with:
+          path: state
+          key: t212bot-state-${{ github.run_id }}
+          restore-keys: t212bot-state-
+
+      # config.yaml is user-supplied and may not be committed; fall back to
+      # the checked-in example so the workflow is runnable out of the box.
+      - name: Resolve config
+        run: |
+          if [ ! -f config.yaml ]; then
+            echo "config.yaml not found, using config.example.yaml"
+            cp config.example.yaml config.yaml
+          fi
+
+      - name: Run
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_ENVIRONMENT: ${{ vars.T212_ENVIRONMENT || 'demo' }}
+          T212_MODE: ${{ inputs.mode || 'paper' }}
+          T212_CONFIRM_LIVE: ${{ vars.T212_CONFIRM_LIVE }}
+        run: t212bot -c config.yaml run
+
+      - name: Summary
+        if: always()
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_ENVIRONMENT: ${{ vars.T212_ENVIRONMENT || 'demo' }}
+        run: t212bot -c config.yaml status >> "$GITHUB_STEP_SUMMARY"

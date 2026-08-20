@@ -1,0 +1,17 @@
+# Example crontab for running the bot on your own machine.
+# Install with: crontab -e
+#
+# Times are in your server's local timezone. Check with `date`.
+# US market hours are 09:30-16:00 America/New_York.
+
+# Load environment (API key etc.) then run one cycle 15 minutes after the open.
+45 9 * * 1-5  cd /path/to/Trading && set -a && . ./.env && set +a && \
+              .venv/bin/t212bot -c config.yaml run >> state/cron.log 2>&1
+
+# Optional: re-check mid-session to manage stops and exits.
+30 12 * * 1-5 cd /path/to/Trading && set -a && . ./.env && set +a && \
+              .venv/bin/t212bot -c config.yaml run >> state/cron.log 2>&1
+
+# Finalise the day's record after the close.
+5 16 * * 1-5  cd /path/to/Trading && set -a && . ./.env && set +a && \
+              .venv/bin/t212bot -c config.yaml close-day >> state/cron.log 2>&1
