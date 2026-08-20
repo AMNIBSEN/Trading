@@ -51,6 +51,15 @@ jobs:
           key: t212bot-state-${{ github.run_id }}
           restore-keys: t212bot-state-
 
+      # config.yaml is user-supplied and may not be committed; fall back to
+      # the checked-in example so the workflow is runnable out of the box.
+      - name: Resolve config
+        run: |
+          if [ ! -f config.yaml ]; then
+            echo "config.yaml not found, using config.example.yaml"
+            cp config.example.yaml config.yaml
+          fi
+
       - name: Run
         env:
           T212_API_KEY: ${{ secrets.T212_API_KEY }}
